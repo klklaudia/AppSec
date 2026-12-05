@@ -1,6 +1,5 @@
 package appsec.safe.common;
 
-import appsec.safe.activation.token.exception.AlreadyUsedActivationTokenException;
 import appsec.safe.activation.token.exception.ExpiredActivationTokenException;
 import appsec.safe.activation.token.exception.InvalidActivationTokenException;
 import appsec.safe.registration.RegistrationException;
@@ -15,7 +14,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.List;
 
-/** Maps errors to a uniform JSON body without leaking stack traces or internals. */
 @Slf4j
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -63,17 +61,6 @@ public class ApiExceptionHandler {
         return body(
                 HttpStatus.BAD_REQUEST,
                 "Expired activation link.",
-                List.of()
-        );
-    }
-
-    @ExceptionHandler(AlreadyUsedActivationTokenException.class)
-    public ResponseEntity<ApiResponse> handleAlreadyUsedActivationToken(
-            AlreadyUsedActivationTokenException ex) {
-
-        return body(
-                HttpStatus.BAD_REQUEST,
-                "Invalid activation link.",
                 List.of()
         );
     }

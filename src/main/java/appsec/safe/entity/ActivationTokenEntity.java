@@ -35,7 +35,9 @@ public class ActivationTokenEntity {
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 
-    @Column(name = "is_valid", nullable = false)
+    // stays 'true' even after a token expired
+    // set to 'false' after a token was used or the new one was generated
+    @Column(name = "is_valid")
     @Builder.Default
     private boolean valid = true;
 }

@@ -2,16 +2,10 @@ package appsec.safe.registration;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-import java.time.LocalDate;
 
-/**
- * Registration form data. Constraints mirror the table in the draft documentation;
- * the client-side checks in register.html are only a convenience, these are authoritative.
- */
 public record RegisterRequest(
 
         @NotBlank(message = "Username is required.")
@@ -36,7 +30,6 @@ public record RegisterRequest(
 ) {
     @Override
     public String toString() {
-        // Never let the password end up in logs.
         return "RegisterRequest[username=" + username + ", email=" + email + "]";
     }
 }

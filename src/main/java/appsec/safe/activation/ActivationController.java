@@ -3,6 +3,7 @@ package appsec.safe.activation;
 import appsec.safe.common.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -11,6 +12,9 @@ import java.util.List;
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class ActivationController {
+
+    @Value("${appsec.activation.token-ttl-minutes}")
+    private int tokenTtlMinutes;
 
     private final ActivationService activationService;
 
@@ -23,7 +27,9 @@ public class ActivationController {
     @PostMapping("/resend-activation")
     public ApiResponse resendLink(@RequestParam String email) {
         activationService.resendLink(email);
-        return new ApiResponse("If this e-mail belongs to an account that is not activated yet, " +
-                "we have sent a new link.", List.of());
+        return new ApiResponse(
+                "If this e-mail belongs to an account that is not activated yet, we have sent a new link. " +
+                        "The link remains valid for" + tokenTtlMinutes + " minutes.",
+                List.of());
     }
 }

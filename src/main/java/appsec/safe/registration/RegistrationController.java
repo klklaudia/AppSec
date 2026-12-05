@@ -23,7 +23,6 @@ public class RegistrationController {
     private final RegistrationService registrationService;
     private final CaptchaService captchaService;
 
-    /** JSON in, JSON out: user input is never reflected into an HTML response. */
     @PostMapping(path = "/register", consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest httpRequest) {
@@ -34,7 +33,7 @@ public class RegistrationController {
         }
         registrationService.register(request);
         return new ApiResponse(
-                "Account created.Check your e-mail to activate your account.",
+                "Account created. Check your e-mail to activate your account.",
                 List.of());
     }
 }

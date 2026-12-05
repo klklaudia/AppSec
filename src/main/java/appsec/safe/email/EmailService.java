@@ -37,4 +37,19 @@ public class EmailService {
 
         mailSender.send(message);
     }
+
+    public void sendInfoAccountActive(String to) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(from);
+        message.setTo(to);
+        message.setSubject("Activated account");
+        message.setText(
+                """
+                        Hello!
+                        
+                        Your email was provided to send the activation link. \
+                        However, your account is already active and you can log in.
+                        """);
+        mailSender.send(message);
+    }
 }
