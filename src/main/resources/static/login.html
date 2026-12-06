@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>Log in</title>
+    <style>
+        form {
+            max-width: 320px;
+            margin: 40px auto;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        .field {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 8px;
+        }
+
+        #result, .links {
+            max-width: 320px;
+            margin: 16px auto;
+            text-align: center;
+        }
+
+        #result.error {
+            color: #b00020;
+        }
+
+        #result.success {
+            color: #1b5e20;
+        }
+    </style>
+</head>
+<body>
+<form id="loginForm" novalidate>
+    <h1>Log in</h1>
+
+    <div class="field">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username"
+               required minlength="3" maxlength="20" pattern="[A-Za-z0-9]{3,20}"
+               autocomplete="username">
+    </div>
+
+    <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password"
+               required maxlength="64" autocomplete="current-password">
+    </div>
+
+    <div class="field">
+        <altcha-widget id="captcha" challenge="/api/captcha/challenge" name="altcha" type="checkbox"></altcha-widget>
+    </div>
+
+    <button type="submit">Log in</button>
+</form>
+<div id="result" role="status" aria-live="polite"></div>
+<p class="links"><a href="/register.html">Create an account</a></p>
+
+<script>
+    const form = document.getElementById('loginForm');
+    const password = document.getElementById('password');
+    const result = document.getElementById('result');
+
+    if (new URLSearchParams(location.search).has('loggedOut')) {
+        showResult('success', 'You have been logged out.');
+    } else if (new URLSearchParams(location.search).has('expired')) {
+        showResult('error', 'Your session has expired. Please log in again.');
+    }
+
+    const captchaWidget = document.getElementById('captcha');
+    let captchaPayload = '';
+    captchaWidget.addEventListener('verified', (event) => { captchaPayload = event.detail.payload; });
+    captchaWidget.addEventListener('expired', () => { captchaPayload = ''; });
+
+    function captchaResponse() {
+        const hidden = form.querySelector('input[name="altcha"]');
+        return captchaPayload || (hidden ? hidden.value : '');
+    }
+
+    function resetCaptcha() {
+        // Each challenge is accepted only once, so every attempt needs a new one.
+        captchaPayload = '';
+        if (typeof captchaWidget.reset === 'function') {
+            captchaWidget.reset();
+        }
+    }
+
+    // textContent only: server data can never inject HTML.
+    function showResult(kind, message) {
+        result.className = kind;
+        result.textContent = message;
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        if (!form.reportValidity()) {
+            return;
+        }
+        const captcha = captchaResponse();
+        if (!captcha) {
+            showResult('error', 'Please confirm that you are not a robot.');
+            return;
+        }
+        try {
+            const response = await fetch('/api/auth/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+                body: JSON.stringify({
+                    username: document.getElementById('username').value.trim(),
+                    password: password.value,
+                    captchaResponse: captcha
+                })
+            });
+            if (response.ok) {
+                location.href = '/dashboard.html';
+                return;
+            }
+            const body = await response.json().catch(() => ({}));
+            showResult('error', response.status === 429
+                ? 'Too many attempts. Try again later.'
+                : (body.message || 'Login failed.'));
+        } catch (e) {
+            showResult('error', 'Cannot reach the server.');
+        } finally {
+            password.value = '';
+            resetCaptcha();
+        }
+    });
+</script>
+<script type="module" src="https://cdn.jsdelivr.net/npm/altcha@3.7.0/dist/main/altcha.min.js"
+        integrity="sha384-0Qr4sX6FMOZoM6rCjOpev5Wz8ONvhRJ3nrkythJ+l88RYdAXZo4xxpr2DphTK8Ut"
+        crossorigin="anonymous" async defer></script>
+</body>
+</html>

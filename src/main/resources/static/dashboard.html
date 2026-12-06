@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="data:,">
+    <title>Dashboard</title>
+    <style>
+        main {
+            max-width: 320px;
+            margin: 40px auto;
+            text-align: center;
+        }
+
+        button {
+            width: 100%;
+            padding: 8px;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Safe</h1>
+    <p id="msg">Loading...</p>
+    <button type="button" id="logoutBtn" hidden>Log out</button>
+</main>
+
+<script>
+    const msg = document.getElementById('msg');
+    const logoutBtn = document.getElementById('logoutBtn');
+
+    async function loadUser() {
+        try {
+            // The session cookie is HttpOnly: the page never sees it, the browser just sends it.
+            const response = await fetch('/api/auth/me', {headers: {'Accept': 'application/json'}});
+            if (response.status === 401) {
+                location.href = '/login.html?expired';
+                return;
+            }
+            const user = await response.json();
+            msg.textContent = 'You are logged in as ' + user.username + ' (' + user.email + ').';
+            logoutBtn.hidden = false;
+        } catch (e) {
+            msg.textContent = 'Cannot reach the server.';
+        }
+    }
+
+    logoutBtn.addEventListener('click', async () => {
+        logoutBtn.disabled = true;
+        try {
+            await fetch('/api/auth/logout', {method: 'POST'});
+        } finally {
+            location.href = '/login.html?loggedOut';
+        }
+    });
+
+    loadUser();
+</script>
+</body>
+</html>

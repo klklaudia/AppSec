@@ -2,6 +2,7 @@ package appsec.safe.common;
 
 import appsec.safe.activation.token.exception.ExpiredActivationTokenException;
 import appsec.safe.activation.token.exception.InvalidActivationTokenException;
+import appsec.safe.login.AuthException;
 import appsec.safe.registration.RegistrationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -30,6 +31,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler(RegistrationException.class)
     public ResponseEntity<ApiResponse> handleRegistration(RegistrationException ex) {
         return body(ex.getStatus(), "Registration failed.", ex.getErrors());
+    }
+
+    @ExceptionHandler(AuthException.class)
+    public ResponseEntity<ApiResponse> handleAuth(AuthException ex) {
+        return body(ex.getStatus(), ex.getMessage(), List.of());
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, HttpMediaTypeNotSupportedException.class})
