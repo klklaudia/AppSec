@@ -4,60 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/css/style.css">
     <title>Register</title>
-    <style>
-        form {
-            max-width: 320px;
-            margin: 40px auto;
-        }
-
-        h1 {
-            text-align: center;
-        }
-
-        .field {
-            margin-bottom: 16px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 4px;
-        }
-
-        input {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 6px;
-        }
-
-        small {
-            display: block;
-            margin-top: 4px;
-        }
-
-        button {
-            width: 100%;
-            padding: 8px;
-        }
-
-        #result {
-            max-width: 320px;
-            margin: 16px auto;
-            text-align: center;
-        }
-
-        [hidden] {
-            display: none !important;
-        }
-
-        #result.error {
-            color: #b00020;
-        }
-
-        #result.success {
-            color: #1b5e20;
-        }
-    </style>
 </head>
 <body>
 <form id="registerForm" novalidate>
@@ -104,7 +52,7 @@
     <button type="submit">Register</button>
 </form>
 <div id="result" role="status" aria-live="polite"></div>
-
+<script src="/js/common.js"></script>
 <script>
     const form = document.getElementById('registerForm');
     const password = document.getElementById('password');
@@ -261,7 +209,7 @@
         try {
             const response = await fetch('/api/auth/register', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+                headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': csrfToken()},
                 body: JSON.stringify(payload)
             });
             const body = await response.json().catch(() => ({}));
@@ -280,6 +228,10 @@
             resetCaptcha();
         }
     });
+    function csrfToken() {
+        const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+        return m ? decodeURIComponent(m[1]) : '';
+    }
 </script>
 <!-- ALTCHA widget, pinned version with Subresource Integrity: the browser refuses the file if the CDN changes it. -->
 <script type="module" src="https://cdn.jsdelivr.net/npm/altcha@3.7.0/dist/main/altcha.min.js"

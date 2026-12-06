@@ -1,0 +1,25 @@
+main, form {
+    max-width: 320px;
+    margin: 40px auto;
+}
+h1 { text-align: center; }
+.field { margin-bottom: 16px; }
+label { display: block; margin-bottom: 4px; }
+input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px;
+}
+small { display: block; margin-top: 4px; }
+button {
+    width: 100%;
+    padding: 8px;
+}
+#result {
+    max-width: 320px;
+    margin: 16px auto;
+    text-align: center;
+}
+#result.error { color: #b00020; }
+#result.success { color: #1b5e20; }
+[hidden] { display: none !important; }

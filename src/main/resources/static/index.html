@@ -4,19 +4,25 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/css/style.css">
     <title>Safe</title>
-    <style>
-        main {
-            max-width: 320px;
-            margin: 40px auto;
-            text-align: center;
-        }
-    </style>
 </head>
 <body>
-<main>
     <h1>Safe</h1>
     <p><a href="/register.html">Create an account</a></p>
-</main>
+    <button id="logoutBtn" type="button">Log out</button>
+    <script src="/js/common.js"></script>
+    <script>
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            try {
+                await fetch('/api/auth/logout', { method: 'POST', headers: {'X-XSRF-TOKEN': csrfToken()} });
+            } catch (e) {}
+            window.location.replace('/login.html');
+        });
+        function csrfToken() {
+            const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+            return m ? decodeURIComponent(m[1]) : '';
+        }
+    </script>
 </body>
 </html>

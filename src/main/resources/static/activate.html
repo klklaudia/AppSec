@@ -4,23 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/css/style.css">
     <title>Activate account</title>
-    <style>
-        main {
-            max-width: 320px;
-            margin: 40px auto;
-            text-align: center;
-        }
-
-        button {
-            width: 100%;
-            padding: 8px;
-        }
-
-        [hidden] {
-            display: none !important;
-        }
-    </style>
 </head>
 <body>
 <main>
@@ -33,7 +18,7 @@
         <p id="resendInfo" role="status"></p>
     </div>
 </main>
-
+<script src="/js/common.js"></script>
 <script>
     const token = new URLSearchParams(location.search).get('token');
     const msg = document.getElementById('msg');
@@ -50,7 +35,7 @@
         try {
             const response = await fetch('/api/auth/activate', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
+                headers: {'Content-Type': 'application/json', 'X-XSRF-TOKEN': csrfToken()},
                 body: JSON.stringify({token})
             });
             const body = await response.json().catch(() => ({}));
@@ -86,7 +71,10 @@
         }
         setTimeout(() => { resendBtn.disabled = false; }, 5 * 60 * 1000);
     });
-
+    function csrfToken() {
+        const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
+        return m ? decodeURIComponent(m[1]) : '';
+    }
     activate();
 </script>
 </body>
