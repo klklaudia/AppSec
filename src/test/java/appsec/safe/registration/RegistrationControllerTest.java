@@ -39,15 +39,33 @@ class RegistrationControllerTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private TokenRepository tokenRepository;
+
+    // External effects are mocked: tests must not send e-mails or depend on solving a real challenge.
+    // The real ALTCHA verification is covered by CaptchaServiceTest.
+    @MockitoBean
+    private EmailService emailService;
+
+    @MockitoBean
+    private CaptchaService captchaService;
+
     @BeforeEach
-    void cleanDatabase() {
+    void setUp() {
+        // Tokens reference users (FK), so they have to be deleted first.
+        tokenRepository.deleteAll();
         userRepository.deleteAll();
+        when(captchaService.verify(eq("valid-captcha"), any())).thenReturn(true);
     }
 
     private static String json(String username, String email, String password) {
+        return json(username, email, password, "valid-captcha");
+    }
+
+    private static String json(String username, String email, String password, String captcha) {
         return """
-                {"username":"%s","email":"%s","password":"%s","name":null,"surname":null,"birthday":null}
-                """.formatted(username, email, password);
+                {"username":"%s","email":"%s","password":"%s","captchaResponse":"%s"}
+                """.formatted(username, email, password, captcha);
     }
 
     private org.springframework.test.web.servlet.ResultActions register(String body) throws Exception {
@@ -67,6 +85,29 @@ class RegistrationControllerTest {
         assertFalse(user.isActive());
         assertTrue(user.getHashedPassword().startsWith("$argon2id$"));
         assertTrue(user.getEmail().equals("alice@example.com"));
+        assertTrue(tokenRepository.findTopByUserOrderByCreatedAtDesc(user).isPresent());
+        verify(emailService).sendActivationEmail(eq("alice@example.com"), anyString());
+    }
+
+    @Test
+    void failedCaptchaBlocksRegistration() throws Exception {
+        register(json("eve123", "eve@example.com", "Secret123", "wrong-captcha"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0]", containsString("CAPTCHA")));
+
+        assertFalse(userRepository.existsByUsername("eve123"));
+        verify(emailService, never()).sendActivationEmail(anyString(), anyString());
+    }
+
+    @Test
+    void missingCaptchaIsRejectedByValidation() throws Exception {
+        register("""
+                {"username":"frank1","email":"frank@example.com","password":"Secret123"}
+                """)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors", hasItem(containsString("captchaResponse"))));
+
+        assertFalse(userRepository.existsByUsername("frank1"));
     }
 
     @Test
@@ -86,12 +127,13 @@ class RegistrationControllerTest {
     }
 
     @Test
-    void duplicateInactiveAccountIsReported() throws Exception {
+    void repeatedRegistrationOfSameAccountIsRejected() throws Exception {
         register(json("carol1", "carol@example.com", "Secret123")).andExpect(status().isCreated());
 
+        // A not-yet-activated account is not created twice; the user gets the activation link resent instead.
         register(json("carol1", "carol@example.com", "Secret123"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.errors[0]", containsString("not been activated")));
+                .andExpect(jsonPath("$.errors[0]", containsString("already taken")));
     }
 
     @Test

@@ -97,7 +97,8 @@
     </div>
 
     <div class="field">
-        <div id="captcha"></div>
+        <!-- ALTCHA: the widget fetches a signed challenge from our server and solves it (proof of work). -->
+        <altcha-widget id="captcha" challenge="/api/captcha/challenge" name="altcha" type="checkbox"></altcha-widget>
     </div>
 
     <button type="submit">Register</button>
@@ -129,27 +130,27 @@
     ['password', 'confirmPassword', 'username', 'email']
         .forEach(id => document.getElementById(id).addEventListener('input', checkPasswordRules));
 
-    // --- reCAPTCHA v2: site key comes from the server, widget is rendered explicitly ---
-    let captchaWidgetId = null;
+    // --- ALTCHA: the payload arrives in the "verified" event (and in a hidden input named "altcha") ---
+    const captchaWidget = document.getElementById('captcha');
+    let captchaPayload = '';
 
-    async function onCaptchaApiLoaded() {
-        try {
-            const response = await fetch('/api/captcha/site-key', {headers: {'Accept': 'application/json'}});
-            const {siteKey} = await response.json();
-            captchaWidgetId = grecaptcha.render('captcha', {sitekey: siteKey});
-        } catch (e) {
-            showResult('error', 'CAPTCHA could not be loaded. Refresh the page.', []);
-        }
-    }
+    captchaWidget.addEventListener('verified', (event) => {
+        captchaPayload = event.detail.payload;
+    });
+    captchaWidget.addEventListener('expired', () => {
+        captchaPayload = '';
+    });
 
     function captchaResponse() {
-        return captchaWidgetId === null ? '' : grecaptcha.getResponse(captchaWidgetId);
+        const hidden = form.querySelector('input[name="altcha"]');
+        return captchaPayload || (hidden ? hidden.value : '');
     }
 
     function resetCaptcha() {
-        // A reCAPTCHA response is single-use, so a new one is needed after every attempt.
-        if (captchaWidgetId !== null) {
-            grecaptcha.reset(captchaWidgetId);
+        // The server accepts each challenge only once, so a new one is needed after every attempt.
+        captchaPayload = '';
+        if (typeof captchaWidget.reset === 'function') {
+            captchaWidget.reset();
         }
     }
 
@@ -280,6 +281,9 @@
         }
     });
 </script>
-<script src="https://www.google.com/recaptcha/api.js?onload=onCaptchaApiLoaded&render=explicit" async defer></script>
+<!-- ALTCHA widget, pinned version with Subresource Integrity: the browser refuses the file if the CDN changes it. -->
+<script type="module" src="https://cdn.jsdelivr.net/npm/altcha@3.7.0/dist/main/altcha.min.js"
+        integrity="sha384-0Qr4sX6FMOZoM6rCjOpev5Wz8ONvhRJ3nrkythJ+l88RYdAXZo4xxpr2DphTK8Ut"
+        crossorigin="anonymous" async defer></script>
 </body>
 </html>

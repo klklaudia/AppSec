@@ -23,7 +23,7 @@ public record RegisterRequest(
         @Size(min = 8, max = 30, message = "Password must be 8-30 characters.")
         String password,
 
-        // Response token from the reCAPTCHA widget (g-recaptcha-response), verified with Google on the server.
+        // Base64 payload from the ALTCHA widget (solved proof-of-work challenge), verified by CaptchaService.
         @NotBlank(message = "Please confirm that you are not a robot.")
         @Size(max = 4000, message = "CAPTCHA response is too long.")
         String captchaResponse

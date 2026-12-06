@@ -1,69 +1,124 @@
 package appsec.safe.captcha;
 
 import lombok.extern.slf4j.Slf4j;
+import org.altcha.altcha.v2.Altcha;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.MediaType;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
-import java.time.Duration;
+import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Server-side verification of Google reCAPTCHA v2 responses.
- * The widget in the browser can be bypassed, so only this check counts.
+ * ALTCHA: self-hosted proof-of-work CAPTCHA. No third-party service is contacted.
+ *
+ * <p>Flow: the browser fetches a challenge signed with our HMAC secret, the widget
+ * brute-forces a counter until the derived key matches the required prefix, and sends
+ * the solution with the form. The server checks the signature, expiry and solution,
+ * and accepts each challenge only once (replay protection).</p>
  */
 @Slf4j
 @Service
 public class CaptchaService {
 
-    private final RestClient restClient;
-    private final String secretKey;
-    private final String verifyUrl;
+    /** PBKDF2 runs natively in the browser (Web Crypto), so solving takes about a second. */
+    private static final String ALGORITHM = "PBKDF2/SHA-256";
+    private static final SecureRandom RANDOM = new SecureRandom();
 
-    public CaptchaService(@Value("${appsec.captcha.secret-key}") String secretKey,
-                          @Value("${appsec.captcha.verify-url}") String verifyUrl) {
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(Duration.ofSeconds(5));
-        requestFactory.setReadTimeout(Duration.ofSeconds(5));
-        this.restClient = RestClient.builder().requestFactory(requestFactory).build();
-        this.secretKey = secretKey;
-        this.verifyUrl = verifyUrl;
+    private final String hmacSecret;
+    private final String hmacKeySecret;
+    private final int cost;
+    private final int minCounter;
+    private final int maxCounter;
+    private final long expiresInSeconds;
+
+    /** Signatures of challenges that were already used, with their expiry time. */
+    private final Map<String, Instant> usedChallenges = new ConcurrentHashMap<>();
+
+    public CaptchaService(@Value("${appsec.captcha.hmac-secret}") String hmacSecret,
+                          @Value("${appsec.captcha.hmac-key-secret}") String hmacKeySecret,
+                          @Value("${appsec.captcha.cost:5000}") int cost,
+                          @Value("${appsec.captcha.min-counter:5000}") int minCounter,
+                          @Value("${appsec.captcha.max-counter:10000}") int maxCounter,
+                          @Value("${appsec.captcha.expires-in-seconds:600}") long expiresInSeconds) {
+        requireSecret("appsec.captcha.hmac-secret", hmacSecret);
+        requireSecret("appsec.captcha.hmac-key-secret", hmacKeySecret);
+        if (minCounter < 0 || maxCounter <= minCounter) {
+            throw new IllegalStateException("appsec.captcha: max-counter must be greater than min-counter.");
+        }
+        this.hmacSecret = hmacSecret;
+        this.hmacKeySecret = hmacKeySecret;
+        this.cost = cost;
+        this.minCounter = minCounter;
+        this.maxCounter = maxCounter;
+        this.expiresInSeconds = expiresInSeconds;
     }
 
-    /** Returns true only if Google confirms the response. Any error fails closed. */
-    public boolean verify(String captchaResponse, String clientIp) {
-        if (captchaResponse == null || captchaResponse.isBlank()) {
-            return false;
-        }
-
-        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        form.add("secret", secretKey);
-        form.add("response", captchaResponse);
-        if (clientIp != null) {
-            form.add("remoteip", clientIp);
-        }
-
+    /**
+     * Creates a signed challenge (deterministic mode): the server picks a random counter,
+     * derives the expected key prefix and signs the derived key, so verification later is
+     * a fast HMAC check without re-running PBKDF2.
+     */
+    public String createChallengeJson() {
         try {
-            Map<?, ?> body = restClient.post()
-                    .uri(verifyUrl)
-                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                    .body(form)
-                    .retrieve()
-                    .body(Map.class);
-            boolean success = body != null && Boolean.TRUE.equals(body.get("success"));
-            if (!success) {
-                log.warn("CAPTCHA rejected for ip={} errors={}", clientIp,
-                        body == null ? null : body.get("error-codes"));
-            }
-            return success;
-        } catch (RestClientException ex) {
-            log.warn("CAPTCHA verification unavailable: {}", ex.getMessage());
+            int counter = minCounter + RANDOM.nextInt(maxCounter - minCounter);
+            Altcha.Challenge challenge = Altcha.createChallenge(new Altcha.CreateChallengeOptions()
+                    .algorithm(ALGORITHM)
+                    .cost(cost)
+                    .counter(counter)
+                    .expiresInSeconds(expiresInSeconds)
+                    .hmacSignatureSecret(hmacSecret)
+                    .hmacKeySignatureSecret(hmacKeySecret));
+            return challenge.toJson();
+        } catch (Exception ex) {
+            throw new IllegalStateException("Could not create ALTCHA challenge.", ex);
+        }
+    }
+
+    /**
+     * Verifies the base64 payload produced by the widget. Fails closed: any parsing or
+     * verification error means "not verified".
+     */
+    public boolean verify(String payload, String clientIp) {
+        if (payload == null || payload.isBlank()) {
             return false;
+        }
+        try {
+            Altcha.Payload parsed = Altcha.parsePayload(payload);
+            Altcha.VerifySolutionResult result = Altcha.verifySolution(
+                    parsed.challenge(), parsed.solution(), hmacSecret, hmacKeySecret, null, null);
+
+            if (!result.verified()) {
+                log.warn("CAPTCHA rejected for ip={} expired={} invalidSignature={} invalidSolution={}",
+                        clientIp, result.expired(), result.invalidSignature(), result.invalidSolution());
+                return false;
+            }
+            return markAsUsed(parsed.challenge().signature());
+        } catch (Exception ex) {
+            log.warn("CAPTCHA payload could not be verified for ip={}: {}", clientIp, ex.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * A solved challenge stays valid until it expires, so without this check one solution
+     * could be replayed for many registrations. Each signature is accepted only once.
+     * (In-memory store: enough for a single application instance.)
+     */
+    private boolean markAsUsed(String signature) {
+        Instant now = Instant.now();
+        usedChallenges.values().removeIf(expiry -> expiry.isBefore(now));
+        boolean firstUse = usedChallenges.putIfAbsent(signature, now.plusSeconds(expiresInSeconds)) == null;
+        if (!firstUse) {
+            log.warn("CAPTCHA replay attempt rejected");
+        }
+        return firstUse;
+    }
+
+    private static void requireSecret(String name, String value) {
+        if (value == null || value.length() < 32) {
+            throw new IllegalStateException(name + " must be set (min. 32 characters).");
         }
     }
 }
