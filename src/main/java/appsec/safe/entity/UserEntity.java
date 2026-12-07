@@ -41,4 +41,10 @@ public class UserEntity {
 
     @Column(name = "loginAttempts")
     private int loginAttempts = 0;
+
+    @Column(name = "reset_token_hash", length = 64, unique = true)
+    private String resetTokenHash;
+
+    @Column(name = "reset_token_expires_at")
+    private LocalDateTime resetTokenExpiresAt;
 }

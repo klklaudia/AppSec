@@ -52,7 +52,7 @@ public final class TokenUtil {
         }
     }
 
-    private static String newToken() {
+    public static String newToken() {
         byte[] bytes = new byte[16];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
