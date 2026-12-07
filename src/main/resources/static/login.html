@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <link rel="stylesheet" href="/css/style.css">
     <link rel="icon" href="data:,">
+    <script src="/js/common.js"></script>
     <title>Login</title>
 </head>
 <body>
@@ -18,9 +19,10 @@
         <label for="password">Password</label>
         <input type="password" id="password" name="password">
     </div>
-    <!--    <div class="field">-->
-    <!--        <div id="captcha"></div>-->
-    <!--    </div>-->
+    <div class="field">
+        <!-- ALTCHA: the widget fetches a signed challenge from our server and solves it (proof of work). -->
+        <altcha-widget id="captcha" challenge="/api/captcha/challenge" name="altcha" type="checkbox"></altcha-widget>
+    </div>
     <button type="submit" id="loginBtn">Login</button>
 </form>
 
@@ -33,11 +35,27 @@
     const msg = document.getElementById('msg');
     const form = document.getElementById('loginForm');
 
+    // --- ALTCHA: the payload arrives in the "verified" event (and in a hidden input named "altcha") ---
+    const captchaWidget = document.getElementById('captcha');
+    let captchaPayload = '';
+
+    captchaWidget.addEventListener('verified', (event) => {
+        captchaPayload = event.detail.payload;
+    });
+    captchaWidget.addEventListener('expired', () => {
+        captchaPayload = '';
+    });
+
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        const captcha = captchaResponse();
+        if (!captcha) {
+            return
+        }
         const payload = {
             username: document.getElementById('username').value.trim(),
-            password: password.value
+            password: password.value,
+            captchaResponse: captcha
         };
         try {
             const response = await fetch('/api/auth/login', {
@@ -54,12 +72,17 @@
         } catch (e) {
             msg.textContent = 'Cannot reach the server.';
         }
+        finally {
+            resetCaptcha();
+        }
     })
-    function csrfToken() {
-        const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-        return m ? decodeURIComponent(m[1]) : '';
-    }
+
 </script>
+
+<!-- ALTCHA widget, pinned version with Subresource Integrity: the browser refuses the file if the CDN changes it. -->
+<script type="module" src="https://cdn.jsdelivr.net/npm/altcha@3.7.0/dist/main/altcha.min.js"
+        integrity="sha384-0Qr4sX6FMOZoM6rCjOpev5Wz8ONvhRJ3nrkythJ+l88RYdAXZo4xxpr2DphTK8Ut"
+        crossorigin="anonymous" async defer></script>
 
 </body>
 </html>

@@ -5,11 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/common.js"></script>
     <title>Safe</title>
 </head>
 <body>
     <h1>Safe</h1>
+    <form>
     <button id="logoutBtn" type="button">Log out</button>
+    </form>
     <p style="text-align: center"><img src="/img/dancing-cat-meme-happy-dance-746wv7e55mlux3oz.gif" alt="Dancing cat" width="300"></p>
     <script src="/js/common.js"></script>
     <script>
@@ -19,10 +22,6 @@
             } catch (e) {}
             window.location.replace('/login.html');
         });
-        function csrfToken() {
-            const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-            return m ? decodeURIComponent(m[1]) : '';
-        }
     </script>
 </body>
 </html>

@@ -20,8 +20,8 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests((authorize) -> authorize
-                        .requestMatchers("/login.html", "/register.html", "/activate.html", "/reset-password.html","/api/captcha/challenge",
-                                "/api/auth/**", "/css/**")
+                        .requestMatchers("/login.html", "/register.html", "/activate.html", "/api/captcha/challenge",
+                                "/api/auth/**", "/css/**", "/js/**")
                         .permitAll()
                         .anyRequest()
                         .authenticated())

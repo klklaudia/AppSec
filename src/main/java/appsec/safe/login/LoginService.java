@@ -21,7 +21,7 @@ public class LoginService {
                 .orElse(null);
         if (user == null) {
             // reponse: failed credentials
-            throw new RuntimeException("Login failed.");
+            throw new LoginException();
         }
         if (user.isBlocked()) {
             throw new RuntimeException("Blocked account.");

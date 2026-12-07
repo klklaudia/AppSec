@@ -90,19 +90,6 @@
         captchaPayload = '';
     });
 
-    function captchaResponse() {
-        const hidden = form.querySelector('input[name="altcha"]');
-        return captchaPayload || (hidden ? hidden.value : '');
-    }
-
-    function resetCaptcha() {
-        // The server accepts each challenge only once, so a new one is needed after every attempt.
-        captchaPayload = '';
-        if (typeof captchaWidget.reset === 'function') {
-            captchaWidget.reset();
-        }
-    }
-
     // Messages are inserted with textContent only, so server data can never inject HTML.
     function showResult(kind, message, errors) {
         result.className = kind;
@@ -187,6 +174,7 @@
         result.appendChild(p);
         result.appendChild(info);
     }
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
         checkPasswordRules();
@@ -210,7 +198,11 @@
         try {
             const response = await fetch('/api/auth/register', {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-XSRF-TOKEN': csrfToken()},
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-XSRF-TOKEN': csrfToken()
+                },
                 body: JSON.stringify(payload)
             });
             const body = await response.json().catch(() => ({}));
@@ -229,14 +221,17 @@
             resetCaptcha();
         }
     });
+
     function csrfToken() {
         const m = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
         return m ? decodeURIComponent(m[1]) : '';
     }
 </script>
+
 <!-- ALTCHA widget, pinned version with Subresource Integrity: the browser refuses the file if the CDN changes it. -->
 <script type="module" src="https://cdn.jsdelivr.net/npm/altcha@3.7.0/dist/main/altcha.min.js"
         integrity="sha384-0Qr4sX6FMOZoM6rCjOpev5Wz8ONvhRJ3nrkythJ+l88RYdAXZo4xxpr2DphTK8Ut"
         crossorigin="anonymous" async defer></script>
+
 </body>
 </html>

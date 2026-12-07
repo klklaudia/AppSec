@@ -1,10 +1,12 @@
 package appsec.safe.login;
 
+import appsec.safe.captcha.CaptchaService;
 import appsec.safe.common.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -25,14 +27,16 @@ public class LoginController {
 
     private final LoginService loginService;
     private final SecurityContextRepository securityContextRepository;
+    private final CaptchaService captchaService;
 
-    @PostMapping(path="/login")
+    @PostMapping(path = "/login")
     public ApiResponse login(@Valid @RequestBody LoginRequest request,
                              HttpServletRequest httpServletRequest,
                              HttpServletResponse httpServletResponse) {
-//        if (!captchaService.verify(request.captchaResponse(), httpRequest.getRemoteAddr())) {
-//            throw new RegistrationException(HttpStatus.BAD_REQUEST, "CAPTCHA verification failed. Please try again.");
-//        }
+        if (!captchaService.verify(request.captchaResponse(), httpServletRequest.getRemoteAddr())) {
+            throw new LoginException();
+            //throw new RuntimeException(HttpStatus.BAD_REQUEST, "CAPTCHA verification failed. Please try again.");
+        }
 
         loginService.login(request);
         if (httpServletRequest.getSession(false) != null) {
