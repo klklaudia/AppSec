@@ -40,7 +40,7 @@
             });
             const body = await response.json().catch(() => ({}));
             if (response.ok) {
-                msg.textContent = body.message || 'Your account was activated.';
+                msg.innerHTML = 'Your account was activated. Now you can <a href="/login.html">log in</a>.';
             } else {
                 msg.textContent = body.message || 'Activation failed.';
                 resend.hidden = false;
