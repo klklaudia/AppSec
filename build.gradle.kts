@@ -25,6 +25,9 @@ dependencies {
     implementation("org.bouncycastle:bcprov-jdk18on:1.80")
     // ALTCHA: self-hosted proof-of-work CAPTCHA (org.json is required at runtime by the library)
     implementation("org.altcha:altcha:2.1.1")
+    implementation("org.springframework.boot:spring-boot-starter-security")
+
+//    developmentOnly("org.springframework.boot:spring-boot-devtools")
     runtimeOnly("org.json:json:20240303")
     compileOnly("org.projectlombok:lombok")
     annotationProcessor("org.projectlombok:lombok")

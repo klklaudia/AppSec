@@ -35,4 +35,10 @@ public class UserEntity {
 
     @Column(name = "last_activity")
     private LocalDateTime lastActivity;
+
+    @Column(name = "isBlocked", nullable = false)
+    private boolean isBlocked = false;
+
+    @Column(name = "loginAttempts")
+    private int loginAttempts = 0;
 }
