@@ -2,6 +2,8 @@ package appsec.safe.common;
 
 import appsec.safe.activation.token.exception.ExpiredActivationTokenException;
 import appsec.safe.activation.token.exception.InvalidActivationTokenException;
+import appsec.safe.login.BlockedAccountException;
+import appsec.safe.login.LoginException;
 import appsec.safe.registration.RegistrationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -61,6 +63,24 @@ public class ApiExceptionHandler {
         return body(
                 HttpStatus.BAD_REQUEST,
                 "Expired activation link.",
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(LoginException.class)
+    public ResponseEntity<ApiResponse> handleLogin(LoginException ex) {
+        return body(
+                HttpStatus.UNAUTHORIZED,
+                "Wrong credentials or your account is inactive.",
+                List.of()
+        );
+    }
+
+    @ExceptionHandler(BlockedAccountException.class)
+    public ResponseEntity<ApiResponse> handleBlockedAccount(BlockedAccountException ex) {
+        return body(
+                HttpStatus.BAD_REQUEST,
+                "Your account is blocked. To unblock it, restart your password.",
                 List.of()
         );
     }

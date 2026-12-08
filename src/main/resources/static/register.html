@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/common.js"></script>
     <title>Register</title>
 </head>
 <body>
@@ -53,7 +54,6 @@
 </form>
 <div id="result" role="status" aria-live="polite"></div>
 <p style="text-align: center"><a href="/login.html">Login</a></p>
-<script src="/js/common.js"></script>
 <script>
     const form = document.getElementById('registerForm');
     const password = document.getElementById('password');
@@ -89,24 +89,6 @@
     captchaWidget.addEventListener('expired', () => {
         captchaPayload = '';
     });
-
-    // Messages are inserted with textContent only, so server data can never inject HTML.
-    function showResult(kind, message, errors) {
-        result.className = kind;
-        result.replaceChildren();
-        const p = document.createElement('p');
-        p.textContent = message;
-        result.appendChild(p);
-        if (errors && errors.length) {
-            const ul = document.createElement('ul');
-            errors.forEach(e => {
-                const li = document.createElement('li');
-                li.textContent = e;
-                ul.appendChild(li);
-            });
-            result.appendChild(ul);
-        }
-    }
 
     const RESEND_COOLDOWN_SECONDS = 5 * 60;   // appsec.activation.resend-cooldown-minutes
     const MAX_RESENDS = 2; // appsec.activation.max-tokens-per-user-per-day minus 1 (registration used one)

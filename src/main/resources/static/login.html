@@ -29,7 +29,6 @@
 <div id="result" role="status" aria-live="polite"></div>
 <p style="text-align: center"><a href="/reset-password.html">Forgot password?</a></p>
 <p style="text-align: center"><a href="/register.html">Register</a></p>
-<script src="/js/common.js"></script>
 <script>
     const password = document.getElementById('password');
     const msg = document.getElementById('msg');
@@ -48,8 +47,12 @@
 
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (!form.reportValidity()) {
+            return;
+        }
         const captcha = captchaResponse();
         if (!captcha) {
+            showResult('error', 'Please confirm that you are not a robot.', []);
             return
         }
         const payload = {
